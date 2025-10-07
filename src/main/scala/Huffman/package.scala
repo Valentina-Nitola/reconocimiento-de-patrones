@@ -1,4 +1,4 @@
-package object Huffman {
+ package object Huffman {
 
   abstract class ArbolH
   case class Nodo(izq: ArbolH, der: ArbolH, cars: List[Char], peso: Int) extends ArbolH
