@@ -77,15 +77,15 @@ val codA  = codificarRapido(arbol2)(List('a')); show("codificarRapido(a)", codA)
 val codB  = codificarRapido(arbol2)(List('b')); show("codificarRapido(b)", codB)
 
 // Decodifica para verificar
-// show("decodificar arbol2 codA", decodificar(arbol2, codA))
-// show("decodificar arbol2 codB", decodificar(arbol2, codB))
+ show("decodificar arbol2 codA", decodificar(arbol2, codA))
+ show("decodificar arbol2 codB", decodificar(arbol2, codB))
 
 // ================================
 // Asserts (opcional) para validar automáticamente
 // Descomenta cuando implementes:
 // ================================
-// assert(peso(hojaX) == 3)
-// assert(cars(hojaX) == List('x'))
-// assert(listaUnitaria(List(hojaX)))
-// assert(!listaUnitaria(Nil))
-// assert(roundTrip(arbol2, List('a','a','b','c')))
+ assert(peso(hojaX) == 3)
+ assert(cars(hojaX) == List('x'))
+ assert(listaUnitaria(List(hojaX)))
+ assert(!listaUnitaria(Nil))
+ assert(roundTrip(arbol2, List('a','a','b','c')))
