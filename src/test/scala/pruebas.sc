@@ -313,7 +313,8 @@ val conv5 = convertir(hacerNodoArbolH(Hoja('α',1), Hoja('β',2))).toSet; printl
 // codificarRapido
 // =======================================
 // T1
-val cr1 = codificarRapido(arbolA)(Nil); println(cr1)         // esperado: List()
+val cr1 = codificarRapido(arbolA)(Nil); println(cr1)   
+// esperado: List()
 // T2
 val cr2 = codificarRapido(arbolA)(List('m','n','o')); println(cr2)
 // esperado: List(0, 1,0, 1,1)
