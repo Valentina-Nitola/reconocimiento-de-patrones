@@ -1,110 +1,98 @@
-import Huffman.{ArbolH, combinar, hastaQue, listaDeHojasOrdenadas, listaUnitaria, ocurrencias}
-
-import scala.annotation.tailrec
-
 package object Huffman {
 
+  // ============================
+  // Tipos y estructura del árbol
+  // ============================
   abstract class ArbolH
   case class Nodo(izq: ArbolH, der: ArbolH, cars: List[Char], peso: Int) extends ArbolH
   case class Hoja(car: Char, peso: Int) extends ArbolH
 
-  // Parte 1: Funciones esenciales y sencillas
+  // ============================
+  // Parte 1: Funciones esenciales
+  // ============================
+
   /** Devuelve el peso total del árbol */
   def peso(arbol: ArbolH): Int = arbol match {
-    // IMPLEMENTA usando pattern matching
-    case Hoja(_, p)           => p
-    case Nodo(_, _, _, p)     => p
+    case Hoja(_, p)       => p
+    case Nodo(_, _, _, p) => p
   }
 
   /** Devuelve la lista de caracteres (en hojas) que codifica el árbol */
   def cars(arbol: ArbolH): List[Char] = arbol match {
-    // IMPLEMENTA usando pattern matching
-    case Hoja(c, _)           => List(c)
-    case Nodo(_, _, cs, _)    => cs
+    case Hoja(c, _)        => List(c)
+    case Nodo(_, _, cs, _) => cs
   }
 
-  /** Crea un nodo interno a partir de dos subárboles (ya te dan la fórmula) */
+  /** Crea un nodo interno a partir de dos subárboles (fórmula del taller) */
   def hacerNodoArbolH(izq: ArbolH, der: ArbolH): ArbolH =
     Nodo(izq, der, cars(izq) ::: cars(der), peso(izq) + peso(der))
 
+  // ==========================================
   // Parte 2: Construyendo árboles de Huffman
+  // ==========================================
 
-  /** Convierte una cadena en lista de chars (tal cual el enunciado) */
+  /** Convierte una cadena en lista de chars */
   def cadenaALista(cad: String): List[Char] = cad.toList
 
-  /** Cuenta ocurrencias de cada caracter */
+  /** 1) Cuenta ocurrencias de cada caracter (con patrones) */
   def ocurrencias(cs: List[Char]): List[(Char, Int)] = {
-    // SUGERENCIA: agrupa por identidad y mapea a (char, tamaño del grupo), preserva orden estable si quieres
     def inc(c: Char, frecs: List[(Char, Int)]): List[(Char, Int)] = frecs match {
-      case Nil => (c, 1) :: Nil
-      case (x, n) :: xs if x == c => (x, n + 1) :: xs
-      case h :: t => h :: inc(c, t)
+      case Nil                         => (c, 1) :: Nil
+      case (x, n) :: xs if x == c      => (x, n + 1) :: xs
+      case h :: t                      => h :: inc(c, t)
     }
-
     cs match {
-      case Nil => Nil
+      case Nil    => Nil
       case h :: t => inc(h, ocurrencias(t))
     }
   }
 
-  /** Crea lista de hojas ordenadas ascendentemente por frecuencia */
+  /** 2) Hojas ordenadas ascendentemente por frecuencia (inserción ordenada) */
   def listaDeHojasOrdenadas(frecs: List[(Char, Int)]): List[Hoja] = {
     def ins(h: Hoja, hs: List[Hoja]): List[Hoja] = hs match {
-      case Nil => h :: Nil
+      case Nil                         => h :: Nil
       case x :: xs if h.peso <= x.peso => h :: hs
-      case x :: xs => x :: ins(h, xs)
+      case x :: xs                     => x :: ins(h, xs)
     }
-
     frecs match {
-      case Nil => Nil
-      case (c, f) :: xs => ins(Hoja(c, f), listaDeHojasOrdenadas(xs))
+      case Nil           => Nil
+      case (c, f) :: xs  => ins(Hoja(c, f), listaDeHojasOrdenadas(xs))
     }
   }
 
-  /** ¿La lista de árboles es unitaria? (exactamente 1) */
+  /** 3) ¿La lista de árboles es unitaria? (exactamente uno) */
   def listaUnitaria(arboles: List[ArbolH]): Boolean = arboles match {
     case _ :: Nil => true
     case _ => false
   }
 
-  /** Combina los dos árboles de menor peso en uno y mantiene la lista ordenada */
+  /** 4) Combina los dos árboles de menor peso y mantiene el orden */
   def combinar(arboles: List[ArbolH]): List[ArbolH] = {
     def insA(a: ArbolH, as: List[ArbolH]): List[ArbolH] = as match {
       case Nil => a :: Nil
-      case x :: xs if peso(a) <= peso(x) => a :: as
+      case x :: xs if peso(a) < peso(x) => a :: as
       case x :: xs => x :: insA(a, xs)
     }
-
     arboles match {
       case a :: b :: rest =>
-        val nuevo = hacerNodoArbolH(a, b) // crea Nodo combinando a y b
-        insA(nuevo, rest) // reinsertar manteniendo orden
+        val nuevo = hacerNodoArbolH(a, b)
+        insA(nuevo, rest)
       case _ => arboles
     }
   }
 
-  /** Aplica mezclar repetidamente hasta que cond se cumpla */
-  @tailrec
-  def hastaQue(
-                cond: List[ArbolH] => Boolean,
-                mezclar: List[ArbolH] => List[ArbolH]
-              )(listaOrdenadaArboles: List[ArbolH]): List[ArbolH] =
+  /** 5) Aplica `mezclar` hasta que `cond` se cumpla (currificada) */
+  def hastaQue(cond: List[ArbolH] => Boolean, mezclar: List[ArbolH] => List[ArbolH])(listaOrdenadaArboles: List[ArbolH]): List[ArbolH] =
     if (cond(listaOrdenadaArboles)) listaOrdenadaArboles
     else hastaQue(cond, mezclar)(mezclar(listaOrdenadaArboles))
 
+  /** 6) Árbol de Huffman para el texto (una sola línea) */
+  def crearArbolDeHuffman(cs: List[Char]): ArbolH =
+    hastaQue(listaUnitaria, combinar)(listaDeHojasOrdenadas(ocurrencias(cs))).head
 
-  /** Construye el árbol de Huffman óptimo para el texto (una sola línea con funciones anteriores) */
-  def crearArbolDeHuffman(cs: List[Char]): ArbolH = {
-
-    val hojas = listaDeHojasOrdenadas(ocurrencias(cs))
-    val listaFinal = hastaQue(listaUnitaria, combinar)(hojas)
-    listaFinal.head
-  }
-
-
-  // ---------------------------
+  // ============================
   // Parte 3: Decodificación
-  // ---------------------------
+  // ============================
   type Bit = Int
 
   /** Decodifica una lista de bits usando el árbol dado */
@@ -116,15 +104,15 @@ package object Huffman {
         val nuevoAcc = c :: accRev
         rem match {
           case Nil => nuevoAcc.reverse
-          case _   => loop(arbol, rem, nuevoAcc) // reiniciar desde la raíz con los bits que quedan
+          case _ => loop(arbol, rem, nuevoAcc) // reiniciar desde la raíz con los bits que quedan
         }
 
       // Si estamos en un nodo, consumimos el siguiente bit y bajamos por la rama correspondiente
       case Nodo(izq, der, _, _) => rem match {
-        case Nil         => accRev.reverse                 // no quedan bits: terminamos
-        case 0 :: tail   => loop(izq, tail, accRev)         // 0 -> izquierda
-        case 1 :: tail   => loop(der, tail, accRev)         // 1 -> derecha
-        case _           => accRev.reverse                 // bit inválido: terminamos (defensivo)
+        case Nil => accRev.reverse // no quedan bits: terminamos
+        case 0 :: tail => loop(izq, tail, accRev) // 0 -> izquierda
+        case 1 :: tail => loop(der, tail, accRev) // 1 -> derecha
+        case _ => accRev.reverse // bit inválido: terminamos (defensivo)
       }
     }
 
@@ -143,6 +131,7 @@ package object Huffman {
   // ---------------------------------------------
   // Parte 4a: Codificar recorriendo el árbol
   // ---------------------------------------------
+
   /** Codifica un texto recorriendo el árbol (menos eficiente) */
   def codificar(arbol: ArbolH)(texto: List[Char]): List[Bit] = {
 
@@ -196,6 +185,4 @@ package object Huffman {
     val tabla = convertir(arbol)
     texto.flatMap(codigoEnBits(tabla))
   }
-
 }
-
